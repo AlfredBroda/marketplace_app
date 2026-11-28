@@ -33,7 +33,7 @@
         scope.refreshQueued = false;
         scope.refreshInterval = 30000;
         scope.nextUpdateAt = null;
-        scope.ui = {minimized: false};
+        scope.ui = {minimized: false, hidden: false};
         scope.transportError = null;
         scope.setMinimized = function (minimized) {
           scope.ui.minimized = minimized === true;
@@ -123,6 +123,14 @@
               return;
             }
             scope.refresh();
+          });
+        });
+
+        scope.$on('ui_router_afterRouteChange', function (_, route) {
+          var routeName = route && route.request && route.request.name;
+          if (!routeName) return;
+          scope.$evalAsync(function () {
+            scope.ui.hidden = routeName !== 'play';
           });
         });
 

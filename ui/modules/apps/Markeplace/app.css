@@ -15,6 +15,10 @@
   text-align: left;
 }
 
+.beam-marketplace.bt-hidden {
+  display: none;
+}
+
 .beam-marketplace * {
   box-sizing: border-box;
 }
