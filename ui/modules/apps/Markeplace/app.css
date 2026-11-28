@@ -1,11 +1,12 @@
 .beam-marketplace {
-  --market-yellow: #ffca36;
-  --market-ink: #211708;
-  --market-panel: #231f1a;
-  --market-surface: #332d25;
-  --market-border: #62523c;
-  --market-text: #fff6e7;
-  --market-muted: #cbbda8;
+  --market-accent: #bddcff;
+  --market-accept: #b9e4c7;
+  --market-ink: #14283e;
+  --market-panel: #1d2938;
+  --market-surface: #29394c;
+  --market-border: #587391;
+  --market-text: #eff6ff;
+  --market-muted: #b9c9dc;
   width: 100%;
   height: 100%;
   color: var(--market-text);
@@ -30,7 +31,7 @@
 }
 
 .beam-marketplace button:focus-visible {
-  outline: 2px solid var(--market-yellow);
+  outline: 2px solid var(--market-accent);
   outline-offset: 2px;
 }
 
@@ -59,7 +60,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 11px;
-  background: var(--market-yellow);
+  background: var(--market-accent);
   color: var(--market-ink);
 }
 
@@ -81,7 +82,7 @@
   padding: 0;
   border: 0;
   border-radius: 3px;
-  background: #eeb228;
+  background: #a9cef4;
   color: var(--market-ink);
   font-size: 18px;
   font-weight: 800;
@@ -92,7 +93,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #806746 var(--market-panel);
+  scrollbar-color: #6f91b8 var(--market-panel);
 }
 
 .beam-marketplace .bt-state {
@@ -108,7 +109,7 @@
 
 .beam-marketplace .bt-message {
   padding-bottom: 0;
-  color: var(--market-yellow);
+  color: var(--market-accent);
 }
 
 .beam-marketplace .bt-listing {
@@ -132,7 +133,7 @@
   height: 48px;
   flex: 0 0 auto;
   border-radius: 3px;
-  background: #211f1a;
+  background: #172333;
   object-fit: cover;
 }
 
@@ -148,7 +149,7 @@
 }
 
 .beam-marketplace .bt-listing-title span {
-  color: var(--market-yellow);
+  color: var(--market-accent);
   font-weight: 700;
 }
 
@@ -178,7 +179,7 @@
 }
 
 .beam-marketplace .bt-offer-details b {
-  color: var(--market-yellow);
+  color: var(--market-accent);
 }
 
 .beam-marketplace .bt-disabled-label {
@@ -193,24 +194,36 @@
   padding-top: 7px;
 }
 
+.beam-marketplace .bt-offer-actions {
+  justify-content: flex-end;
+  float: right;
+}
+
+.beam-marketplace .bt-offer-value {
+  color: #ffca36;
+}
+
 .beam-marketplace .bt-button {
   min-height: 32px;
   padding: 5px 9px;
   border: 1px solid var(--market-border);
   border-radius: 3px;
-  background: #40382d;
+  background: #35485e;
   font-size: 12px;
   font-weight: 750;
 }
 
 .beam-marketplace .bt-accept {
-  border-color: var(--market-yellow);
-  background: var(--market-yellow);
+  border-color: #c1f2d1;
+  background: var(--market-accept);
   color: var(--market-ink);
+  font-weight: 800;
 }
 
 .beam-marketplace .bt-decline {
-  color: #ffb89a;
+  border-color: #df7780;
+  background: #59343e;
+  color: #ffd8dc;
 }
 
 .beam-marketplace .bt-footer {

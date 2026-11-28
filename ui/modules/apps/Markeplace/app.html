@@ -34,18 +34,18 @@
 
         <p class="bt-no-offers" ng-if="!listing.offers.length">No offers yet.</p>
         <article class="bt-offer" ng-repeat="offer in listing.offers track by offer.id">
-          <div class="bt-offer-details">
-            <strong>{{offer.buyerName}}</strong>
-            <b>{{money(offer.value)}}</b>
-          </div>
-          <small ng-if="!offer.expired && offer.remainingSeconds > 0">Expires in {{clock(offer.remainingSeconds)}}</small>
-          <small ng-if="offer.disabled" class="bt-disabled-label">This offer is no longer available.</small>
-          <div class="bt-offer-actions" ng-if="!offer.expired">
+          <div class="bt-offer-actions" ng-if="!offer.disabled && !offer.expired">
             <button type="button" class="bt-button bt-accept" ng-click="respond('accept', listing, offer)"
               ng-disabled="busy || offer.disabled">Accept</button>
             <button type="button" class="bt-button bt-decline" ng-click="respond('decline', listing, offer)"
               ng-disabled="busy || offer.disabled">Decline</button>
           </div>
+          <div class="bt-offer-details">
+            <strong>{{offer.buyerName}}</strong>
+          </div>
+          <small ng-if="!offer.expired && !offer.disabled && offer.remainingSeconds > 0">Expires in {{clock(offer.remainingSeconds)}}</small>
+          <small ng-if="offer.disabled" class="bt-disabled-label">This offer is no longer available.</small>
+          <p class="bt-offer-details"><b class="bt-offer-value">{{money(offer.value)}}</b></p>
         </article>
       </section>
     </main>

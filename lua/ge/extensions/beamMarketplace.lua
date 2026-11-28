@@ -61,36 +61,43 @@ local function validId(value)
   return id
 end
 
+local function actionError(message, refreshListings)
+  if log then log('E', 'beamMarketplace', tostring(message)) end
+  if refreshListings then return M.requestState(nil, message) end
+  return stateWithError(message)
+end
+
 function M.action(action, inventoryId, offerId)
   local listingId = validId(inventoryId)
   local requestedOfferId = validId(offerId)
   if (action ~= 'accept' and action ~= 'decline') or not listingId or not requestedOfferId then
-    return M.requestState(nil, 'Invalid offer action.')
+    return actionError('Invalid offer action.')
   end
 
   local marketplace, err = getMarketplace()
-  if not marketplace then return stateWithError(err) end
+  if not marketplace then return actionError(err, false) end
   if type(marketplace.findVehicleListing) ~= 'function' then
-    return stateWithError('The career marketplace cannot look up vehicle listings.')
+    return actionError('The career marketplace cannot look up vehicle listings.', false)
   end
 
   local ok, listing = pcall(marketplace.findVehicleListing, listingId)
-  if not ok then return M.requestState(nil, 'Could not look up the vehicle listing: ' .. tostring(listing)) end
-  local offerIndex = core.findOfferIndex(listing, requestedOfferId)
-  if not offerIndex then
+  if not ok then
+    return actionError('Could not look up the vehicle listing: ' .. tostring(listing))
+  end
+  if not core.findOfferIndex(listing, requestedOfferId) then
     return M.requestState('The offer is no longer available.')
   end
 
   local actionFunction = action == 'accept' and marketplace.acceptOffer or marketplace.declineOffer
   if type(actionFunction) ~= 'function' then
-    return stateWithError('The career marketplace does not support this offer action.')
+    return actionError('The career marketplace does not support this offer action.', false)
   end
-  local completed, result = pcall(actionFunction, listingId, offerIndex)
+  local completed, result = pcall(actionFunction, listingId, requestedOfferId)
   if not completed then
-    return M.requestState(nil, 'Could not ' .. action .. ' the offer: ' .. tostring(result))
+    return actionError('Could not ' .. action .. ' the offer: ' .. tostring(result))
   end
   if result == false then
-    return M.requestState('The offer could not be processed; listings were refreshed.')
+    return actionError('The offer could not be processed; listings were refreshed.')
   end
 
   return M.requestState(action == 'accept' and 'Offer accepted.' or 'Offer declined.')

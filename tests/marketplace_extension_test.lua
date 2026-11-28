@@ -18,18 +18,22 @@ local displayedListing = {
   offers = {rawListing.offers[2], rawListing.offers[1]}
 }
 local calls = {}
+local logs = {}
+log = function(level, tag, message)
+  logs[#logs + 1] = {level = level, tag = tag, message = message}
+end
 career_modules_marketplace = {
   getListings = function() return {displayedListing} end,
   findVehicleListing = function(id)
     assert(id == rawListing.id)
     return rawListing
   end,
-  acceptOffer = function(_, index)
-    calls.accept = index
+  acceptOffer = function(_, offerId)
+    calls.accept = offerId
     return true
   end,
-  declineOffer = function(_, index)
-    calls.decline = index
+  declineOffer = function(_, offerId)
+    calls.decline = offerId
     return true
   end
 }
@@ -45,15 +49,25 @@ assert(#state.listings == 1)
 assert(state.listings[1].offers[1].id == 1002)
 
 marketplace.action('accept', 9, 1002)
-assert(calls.accept == 2)
+assert(calls.accept == 1002)
 assert(lastMarketplaceState.message == 'Offer accepted.')
 
 marketplace.action('decline', 9, 1001)
-assert(calls.decline == 1)
+assert(calls.decline == 1001)
 assert(lastMarketplaceState.message == 'Offer declined.')
 
 marketplace.action('accept', 9, 9999)
-assert(calls.accept == 2)
+assert(calls.accept == 1002)
 assert(lastMarketplaceState.message == 'The offer is no longer available.')
+
+career_modules_marketplace.acceptOffer = function()
+  error('simulated accept failure')
+end
+marketplace.action('accept', 9, 1002)
+assert(lastMarketplaceState.error:find('Could not accept the offer:', 1, true))
+assert(lastMarketplaceState.error:find('simulated accept failure', 1, true))
+assert(logs[#logs].level == 'E')
+assert(logs[#logs].tag == 'beamMarketplace')
+assert(logs[#logs].message == lastMarketplaceState.error)
 
 print('all marketplace extension tests passed')
