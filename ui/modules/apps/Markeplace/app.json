@@ -1,0 +1,21 @@
+{
+  "name": "Vehicle Marketplace",
+  "author": "Frederoo",
+  "version": "0.1.0",
+  "description": "View offers for listed career vehicles and accept or decline them.",
+  "directive": "beamMarketplace",
+  "types": [
+    "ui.apps.categories.utility"
+  ],
+  "category": "Gameplay",
+  "isAuxiliary": false,
+  "interactive": "required",
+  "domElement": "<beam-marketplace></beam-marketplace>",
+  "css": {
+    "width": "320px",
+    "height": "460px",
+    "top": "120px",
+    "left": "30px"
+  },
+  "preserveAspectRatio": false
+}

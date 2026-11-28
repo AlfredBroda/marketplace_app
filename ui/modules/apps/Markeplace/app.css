@@ -1,0 +1,226 @@
+.beam-marketplace {
+  --market-yellow: #ffca36;
+  --market-ink: #211708;
+  --market-panel: #231f1a;
+  --market-surface: #332d25;
+  --market-border: #62523c;
+  --market-text: #fff6e7;
+  --market-muted: #cbbda8;
+  width: 100%;
+  height: 100%;
+  color: var(--market-text);
+  font: 13px/1.4 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.beam-marketplace * {
+  box-sizing: border-box;
+}
+
+.beam-marketplace button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.beam-marketplace button:disabled {
+  cursor: default;
+  opacity: .48;
+}
+
+.beam-marketplace button:focus-visible {
+  outline: 2px solid var(--market-yellow);
+  outline-offset: 2px;
+}
+
+.beam-marketplace .bt-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--market-border);
+  border-radius: 4px;
+  background: var(--market-panel);
+}
+
+.beam-marketplace.bt-minimized .bt-panel {
+  max-height: none;
+}
+
+.beam-marketplace.bt-minimized .bt-panel > :not(.bt-header) {
+  display: none;
+}
+
+.beam-marketplace .bt-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  background: var(--market-yellow);
+  color: var(--market-ink);
+}
+
+.beam-marketplace .bt-header strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.beam-marketplace .bt-header small {
+  font-size: 11px;
+}
+
+.beam-marketplace .bt-minimize {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #eeb228;
+  color: var(--market-ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.beam-marketplace .bt-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #806746 var(--market-panel);
+}
+
+.beam-marketplace .bt-state {
+  margin: 0;
+  padding: 10px 11px;
+  color: var(--market-muted);
+}
+
+.beam-marketplace .bt-error {
+  background: #493019;
+  color: #ffe0a0;
+}
+
+.beam-marketplace .bt-message {
+  padding-bottom: 0;
+  color: var(--market-yellow);
+}
+
+.beam-marketplace .bt-listing {
+  margin: 9px;
+  overflow: hidden;
+  border: 1px solid var(--market-border);
+  border-radius: 4px;
+  background: var(--market-surface);
+}
+
+.beam-marketplace .bt-listing-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border-bottom: 1px solid var(--market-border);
+}
+
+.beam-marketplace .bt-thumbnail {
+  width: 72px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  background: #211f1a;
+  object-fit: cover;
+}
+
+.beam-marketplace .bt-listing-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.beam-marketplace .bt-listing-title strong {
+  overflow-wrap: anywhere;
+}
+
+.beam-marketplace .bt-listing-title span {
+  color: var(--market-yellow);
+  font-weight: 700;
+}
+
+.beam-marketplace :is(.bt-listing-title small, .bt-offer small, .bt-no-offers) {
+  color: var(--market-muted);
+  font-size: 11px;
+}
+
+.beam-marketplace .bt-no-offers {
+  margin: 0;
+  padding: 9px;
+}
+
+.beam-marketplace .bt-offer {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--market-border);
+}
+
+.beam-marketplace .bt-offer:last-child {
+  border-bottom: 0;
+}
+
+.beam-marketplace .bt-offer-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.beam-marketplace .bt-offer-details b {
+  color: var(--market-yellow);
+}
+
+.beam-marketplace .bt-disabled-label {
+  display: block;
+}
+
+.beam-marketplace .bt-offer-actions,
+.beam-marketplace .bt-footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 7px;
+}
+
+.beam-marketplace .bt-button {
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--market-border);
+  border-radius: 3px;
+  background: #40382d;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.beam-marketplace .bt-accept {
+  border-color: var(--market-yellow);
+  background: var(--market-yellow);
+  color: var(--market-ink);
+}
+
+.beam-marketplace .bt-decline {
+  color: #ffb89a;
+}
+
+.beam-marketplace .bt-footer {
+  flex: 0 0 auto;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-top: 1px solid var(--market-border);
+}
+
+.beam-marketplace .bt-footer span {
+  color: var(--market-muted);
+  font-size: 11px;
+}

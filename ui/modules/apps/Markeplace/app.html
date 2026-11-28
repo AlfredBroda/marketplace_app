@@ -1,0 +1,58 @@
+<div class="beam-marketplace" ng-class="{'bt-minimized': ui.minimized}">
+  <link rel="stylesheet" href="/ui/modules/apps/Markeplace/app.css">
+  <div class="bt-panel">
+    <header class="bt-header">
+      <div>
+        <strong>Vehicle Marketplace</strong>
+        <small ng-if="s && s.available">{{s.listings.length}} listed</small>
+      </div>
+      <div class="bt-header-actions">
+        <button type="button" class="bt-minimize" ng-click="toggleMinimized()"
+          ng-attr-aria-label="{{ui.minimized ? 'Restore Marketplace' : 'Minimize Marketplace'}}"
+          ng-attr-title="{{ui.minimized ? 'Restore' : 'Minimize'}}"
+          ng-attr-aria-expanded="{{!ui.minimized}}">{{ui.minimized ? '+' : '−'}}</button>
+      </div>
+    </header>
+
+    <main class="bt-body" aria-label="Vehicle sale offers">
+      <p class="bt-state" ng-if="!s">Connecting to the marketplace…</p>
+      <p class="bt-state bt-error" ng-if="transportError" role="alert">{{transportError}}</p>
+      <p class="bt-state bt-error" ng-if="s.error" role="alert">{{s.error}}</p>
+      <p class="bt-state bt-message" ng-if="s.message" role="status">{{s.message}}</p>
+      <p class="bt-state" ng-if="s && !s.available && !s.error">Marketplace unavailable.</p>
+      <p class="bt-state" ng-if="s && s.available && !s.listings.length">No vehicles are listed for sale.</p>
+
+      <section class="bt-listing" ng-repeat="listing in s.listings track by listing.id">
+        <header class="bt-listing-header">
+          <img ng-if="listing.thumbnail" ng-src="{{listing.thumbnail}}" alt="" class="bt-thumbnail">
+          <div class="bt-listing-title">
+            <strong>{{listing.name}}</strong>
+            <span>Asking {{money(listing.askingPrice)}}</span>
+            <small ng-if="listing.marketValue">Market value {{money(listing.marketValue)}}</small>
+          </div>
+        </header>
+
+        <p class="bt-no-offers" ng-if="!listing.offers.length">No offers yet.</p>
+        <article class="bt-offer" ng-repeat="offer in listing.offers track by offer.id">
+          <div class="bt-offer-details">
+            <strong>{{offer.buyerName}}</strong>
+            <b>{{money(offer.value)}}</b>
+          </div>
+          <small ng-if="!offer.expired && offer.remainingSeconds > 0">Expires in {{clock(offer.remainingSeconds)}}</small>
+          <small ng-if="offer.disabled" class="bt-disabled-label">This offer is no longer available.</small>
+          <div class="bt-offer-actions" ng-if="!offer.expired">
+            <button type="button" class="bt-button bt-accept" ng-click="respond('accept', listing, offer)"
+              ng-disabled="busy || offer.disabled">Accept</button>
+            <button type="button" class="bt-button bt-decline" ng-click="respond('decline', listing, offer)"
+              ng-disabled="busy || offer.disabled">Decline</button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="bt-footer">
+      <button type="button" class="bt-button" ng-click="refresh()" ng-disabled="busy">Refresh offers</button>
+      <span ng-if="busy" role="status">Updating…</span>
+    </footer>
+  </div>
+</div>
