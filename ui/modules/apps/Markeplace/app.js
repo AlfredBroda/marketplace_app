@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  angular.module('beamng.apps').directive('beamMarketplace', ['$interval', function ($interval) {
+  angular.module('beamng.apps').directive('beamMarketplace', ['$interval', '$translate', function ($interval, $translate) {
     return {
       restrict: 'EA',
       replace: true,
@@ -29,6 +29,10 @@
           'if beamMarketplace then beamMarketplace.requestState() end';
         scope.s = null;
         scope.busy = false;
+        scope.pendingAction = null;
+        scope.refreshQueued = false;
+        scope.refreshInterval = 30000;
+        scope.nextUpdateAt = null;
         scope.ui = {minimized: false};
         scope.transportError = null;
         scope.setMinimized = function (minimized) {
@@ -37,9 +41,21 @@
         scope.toggleMinimized = function () {
           scope.setMinimized(!scope.ui.minimized);
         };
+        scope.hasOffers = function () {
+          return !!scope.s && scope.s.available && scope.s.listings.some(function (listing) {
+            return listing.offers.length > 0;
+          });
+        };
         scope.refresh = function () {
+          if (scope.busy) return;
           scope.transportError = null;
+          scope.busy = true;
+          scope.nextUpdateAt = Date.now() + scope.refreshInterval;
           send(boot);
+        };
+        scope.nextUpdateSeconds = function () {
+          if (scope.nextUpdateAt === null) return 0;
+          return Math.max(0, Math.ceil((scope.nextUpdateAt - Date.now()) / 1000));
         };
         scope.clock = function (seconds) {
           seconds = Math.max(0, Math.ceil(Number(seconds) || 0));
@@ -48,6 +64,21 @@
         scope.money = function (value) {
           value = Number(value);
           return isFinite(value) ? '$' + value.toFixed(2) : '—';
+        };
+        scope.offerAskingDifference = function (offer, listing) {
+          if (typeof offer.value !== 'number' || typeof listing.askingPrice !== 'number') return null;
+          return offer.value - listing.askingPrice;
+        };
+        scope.offerMarketDifference = function (offer, listing) {
+          if (typeof offer.value !== 'number' || typeof listing.marketValue !== 'number') return null;
+          return offer.value - listing.marketValue;
+        };
+        scope.offerDifferenceText = function (difference) {
+          return (difference < 0 ? '-' : '+') + scope.money(Math.abs(difference));
+        };
+        scope.isPendingAction = function (action, listing, offer) {
+          return !!scope.pendingAction && scope.pendingAction.action === action &&
+            scope.pendingAction.listingId === listing.id && scope.pendingAction.offerId === offer.id;
         };
         scope.respond = function (action, listing, offer) {
           if (scope.busy || !scope.s || !scope.s.available ||
@@ -58,26 +89,47 @@
               !isFinite(offerId) || offerId <= 0 || Math.floor(offerId) !== offerId) return;
           scope.busy = true;
           scope.transportError = null;
-          send('if beamMarketplace then beamMarketplace.action(' + JSON.stringify(action) + ',' +
-            JSON.stringify(listingId) + ',' + JSON.stringify(offerId) + ') end');
+          scope.pendingAction = {action: action, listingId: listingId, offerId: offerId};
+          if (!send('if beamMarketplace then beamMarketplace.action(' + JSON.stringify(action) + ',' +
+              JSON.stringify(listingId) + ',' + JSON.stringify(offerId) + ') end')) {
+            scope.pendingAction = null;
+          }
         };
 
         scope.$on('MarketplaceState', function (_, state) {
           if (!state || typeof state.available !== 'boolean') return;
           scope.$evalAsync(function () {
+            var refreshQueued = scope.refreshQueued;
+            scope.refreshQueued = false;
             state.listings = asArray(state.listings);
             state.listings.forEach(function (listing) {
               listing.offers = asArray(listing.offers);
             });
             scope.s = state;
             scope.busy = false;
+            scope.pendingAction = null;
+            scope.nextUpdateAt = scope.hasOffers() ? Date.now() + scope.refreshInterval : null;
             scope.transportError = null;
+            if (refreshQueued) scope.refresh();
           });
         });
 
+        scope.$on('toastrMsg', function (_, notification) {
+          if (!notification ||
+              notification.title !== $translate.instant('ui.career.vehicleMarketplace.toast.newOffer.title')) return;
+          scope.$evalAsync(function () {
+            if (scope.busy) {
+              scope.refreshQueued = true;
+              return;
+            }
+            scope.refresh();
+          });
+        });
+
+        // The marketplace computer refreshes state on exit, so empty states can skip fallback polling.
         var refreshTimer = $interval(function () {
-          if (!scope.busy) scope.refresh();
-        }, 3000);
+          if (scope.hasOffers() && !scope.busy && Date.now() >= scope.nextUpdateAt) scope.refresh();
+        }, 1000);
         scope.$on('$destroy', function () {
           $interval.cancel(refreshTimer);
         });

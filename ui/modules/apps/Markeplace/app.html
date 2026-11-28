@@ -3,7 +3,7 @@
   <div class="bt-panel">
     <header class="bt-header">
       <div>
-        <strong>Vehicle Marketplace</strong>
+        <strong>Marketplace Vehicle Seller</strong>
         <small ng-if="s && s.available">{{s.listings.length}} listed</small>
       </div>
       <div class="bt-header-actions">
@@ -36,22 +36,39 @@
         <article class="bt-offer" ng-repeat="offer in listing.offers track by offer.id">
           <div class="bt-offer-actions" ng-if="!offer.disabled && !offer.expired">
             <button type="button" class="bt-button bt-accept" ng-click="respond('accept', listing, offer)"
+              ng-class="{'bt-button-pending': isPendingAction('accept', listing, offer)}"
+              ng-attr-aria-busy="{{isPendingAction('accept', listing, offer)}}"
               ng-disabled="busy || offer.disabled">Accept</button>
             <button type="button" class="bt-button bt-decline" ng-click="respond('decline', listing, offer)"
+              ng-class="{'bt-button-pending': isPendingAction('decline', listing, offer)}"
+              ng-attr-aria-busy="{{isPendingAction('decline', listing, offer)}}"
               ng-disabled="busy || offer.disabled">Decline</button>
           </div>
           <div class="bt-offer-details">
             <strong>{{offer.buyerName}}</strong>
           </div>
           <small ng-if="!offer.expired && !offer.disabled && offer.remainingSeconds > 0">Expires in {{clock(offer.remainingSeconds)}}</small>
-          <small ng-if="offer.disabled" class="bt-disabled-label">This offer is no longer available.</small>
-          <p class="bt-offer-details"><b class="bt-offer-value">{{money(offer.value)}}</b></p>
+          <small ng-if="offer.disabled" class="bt-disabled-label">Unavailable.</small>
+          <p class="bt-offer-details">
+            <b class="bt-offer-value">{{money(offer.value)}}</b>
+            <small>
+              <small class="bt-offer-difference"
+                ng-class="{'bt-offer-below': offerAskingDifference(offer, listing) < 0, 'bt-offer-above': offerAskingDifference(offer, listing) > 0}">
+                {{offerDifferenceText(offerAskingDifference(offer, listing))}}
+              </small> asked, 
+              <small class="bt-offer-difference"
+                ng-class="{'bt-offer-below': offerMarketDifference(offer, listing) < 0, 'bt-offer-above': offerMarketDifference(offer, listing) > 0}">
+                {{offerDifferenceText(offerMarketDifference(offer, listing))}}
+              </small> market
+            </small>
+          </p>
         </article>
       </section>
     </main>
 
     <footer class="bt-footer">
-      <button type="button" class="bt-button" ng-click="refresh()" ng-disabled="busy">Refresh offers</button>
+      <small class="bt-next-update" ng-if="!busy && hasOffers()">Next update in {{nextUpdateSeconds()}}s</small>
+      <small class="bt-next-update" ng-if="!busy && !hasOffers()">Waiting for offers…</small>
       <span ng-if="busy" role="status">Updating…</span>
     </footer>
   </div>

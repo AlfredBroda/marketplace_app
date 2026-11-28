@@ -203,7 +203,16 @@
   color: #ffca36;
 }
 
+.beam-marketplace .bt-offer small.bt-offer-below {
+  color: #ff9a9a;
+}
+
+.beam-marketplace .bt-offer small.bt-offer-above {
+  color: #9de0ac;
+}
+
 .beam-marketplace .bt-button {
+  position: relative;
   min-height: 32px;
   padding: 5px 9px;
   border: 1px solid var(--market-border);
@@ -211,6 +220,39 @@
   background: #35485e;
   font-size: 12px;
   font-weight: 750;
+}
+
+.beam-marketplace .bt-button:disabled.bt-button-pending {
+  opacity: .85;
+}
+
+.beam-marketplace .bt-button.bt-button-pending {
+  color: transparent;
+}
+
+.beam-marketplace .bt-button-pending::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  color: var(--market-ink);
+  content: "";
+  transform: translate(-50%, -50%);
+  animation: bt-spin .8s linear infinite;
+}
+
+.beam-marketplace .bt-decline.bt-button-pending::after {
+  color: #ffd8dc;
+}
+
+@keyframes bt-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
 .beam-marketplace .bt-accept {
@@ -228,12 +270,15 @@
 
 .beam-marketplace .bt-footer {
   flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   justify-content: space-between;
   padding: 7px 10px;
   border-top: 1px solid var(--market-border);
 }
 
-.beam-marketplace .bt-footer span {
+.beam-marketplace .bt-footer span,
+.beam-marketplace .bt-footer small {
   color: var(--market-muted);
   font-size: 11px;
 }
