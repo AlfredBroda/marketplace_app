@@ -34,15 +34,20 @@ end
 
 function M.requestState(message, errorMessage)
   local marketplace, err = getMarketplace()
-  if not marketplace then return stateWithError(errorMessage or err) end
+  if not marketplace then return stateWithError(errorMessage and (errorMessage .. ' ' .. err) or err) end
   if type(marketplace.getListings) ~= 'function' then
-    return stateWithError('The career marketplace cannot provide listings.')
+    local message = 'The career marketplace cannot provide listings.'
+    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
   end
 
   local ok, listings = pcall(marketplace.getListings)
-  if not ok then return stateWithError('Could not read marketplace listings: ' .. tostring(listings)) end
+  if not ok then
+    local message = 'Could not read marketplace listings: ' .. tostring(listings)
+    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
+  end
   if type(listings) ~= 'table' then
-    return stateWithError('The career marketplace returned invalid listings.')
+    local message = 'The career marketplace returned invalid listings.'
+    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
   end
 
   local state = {
@@ -94,10 +99,12 @@ function M.action(action, inventoryId, offerId)
   end
   local completed, result = pcall(actionFunction, listingId, requestedOfferId)
   if not completed then
-    return actionError('Could not ' .. action .. ' the offer: ' .. tostring(result))
+    return actionError('An error occurred while attempting to ' .. action .. ' the offer. ' ..
+      'It may have been partially processed; check your inventory and balance before retrying. Details: ' ..
+      tostring(result), true)
   end
   if result == false then
-    return actionError('The offer could not be processed; listings were refreshed.')
+    return actionError('The offer could not be processed; listings were refreshed.', true)
   end
 
   return M.requestState(action == 'accept' and 'Offer accepted.' or 'Offer declined.')

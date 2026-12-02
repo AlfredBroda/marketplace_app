@@ -61,13 +61,31 @@ assert(calls.accept == 1002)
 assert(lastMarketplaceState.message == 'The offer is no longer available.')
 
 career_modules_marketplace.acceptOffer = function()
+  table.remove(rawListing.offers, 2)
+  table.remove(displayedListing.offers, 1)
   error('simulated accept failure')
 end
 marketplace.action('accept', 9, 1002)
-assert(lastMarketplaceState.error:find('Could not accept the offer:', 1, true))
+assert(lastMarketplaceState.available)
+assert(#lastMarketplaceState.listings[1].offers == 1)
+assert(lastMarketplaceState.error:find('may have been partially processed', 1, true))
 assert(lastMarketplaceState.error:find('simulated accept failure', 1, true))
 assert(logs[#logs].level == 'E')
 assert(logs[#logs].tag == 'beamMarketplace')
 assert(logs[#logs].message == lastMarketplaceState.error)
+
+marketplace.requestState()
+assert(not lastMarketplaceState.error)
+
+career_modules_marketplace.acceptOffer = function()
+  error('another accept failure')
+end
+career_modules_marketplace.getListings = function()
+  error('simulated listing failure')
+end
+marketplace.action('accept', 9, 1001)
+assert(not lastMarketplaceState.available)
+assert(lastMarketplaceState.error:find('another accept failure', 1, true))
+assert(lastMarketplaceState.error:find('simulated listing failure', 1, true))
 
 print('all marketplace extension tests passed')

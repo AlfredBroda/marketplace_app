@@ -19,6 +19,7 @@ This mod was written for **BeamNG.drive version 0.40.6**. Other game versions ma
 
 ## Troubleshooting
 
+- If accepting an offer reports an error, the game may have partially processed the sale. Check your inventory and balance before retrying, then use **Refresh** to reload the app.
 - Ensure the mod ZIP is placed directly inside the `mods` folder, not inside an extracted subfolder.
 - Remove older copies of the mod to avoid conflicts.
 - Check the BeamNG.drive mod manager for loading or dependency errors.

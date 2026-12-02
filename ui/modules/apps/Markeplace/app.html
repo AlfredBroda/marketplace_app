@@ -18,6 +18,7 @@
       <p class="bt-state" ng-if="!s">Connecting to the marketplace…</p>
       <p class="bt-state bt-error" ng-if="transportError" role="alert">{{transportError}}</p>
       <p class="bt-state bt-error" ng-if="s.error" role="alert">{{s.error}}</p>
+      <button type="button" class="bt-button" ng-if="s.error" ng-click="refresh()" ng-disabled="busy">Refresh</button>
       <p class="bt-state bt-message" ng-if="s.message" role="status">{{s.message}}</p>
       <p class="bt-state" ng-if="s && !s.available && !s.error">Marketplace unavailable.</p>
       <p class="bt-state" ng-if="s && s.available && !s.listings.length">No vehicles are listed for sale.</p>
