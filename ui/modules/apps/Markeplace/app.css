@@ -176,10 +176,40 @@
   border-bottom: 0;
 }
 
+.beam-marketplace .bt-offer-header,
 .beam-marketplace .bt-offer-details {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+}
+
+.beam-marketplace .bt-offer-buyer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.beam-marketplace .bt-offer-buyer small {
+  display: block;
+}
+
+.beam-marketplace .bt-offer-details {
+  margin: 7px 0 0;
+}
+
+.beam-marketplace .bt-offer-comparisons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 4px;
+  margin-left: auto;
+  color: var(--market-muted);
+  font-size: 11px;
+}
+
+.beam-marketplace .bt-offer-comparisons > span {
+  white-space: nowrap;
 }
 
 .beam-marketplace .bt-offer-details b {
@@ -200,7 +230,8 @@
 
 .beam-marketplace .bt-offer-actions {
   justify-content: flex-end;
-  float: right;
+  flex-wrap: wrap;
+  padding-top: 0;
 }
 
 .beam-marketplace .bt-offer-value {

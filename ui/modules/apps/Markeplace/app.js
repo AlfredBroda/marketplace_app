@@ -61,6 +61,13 @@
           seconds = Math.max(0, Math.ceil(Number(seconds) || 0));
           return Math.floor(seconds / 60) + ':' + ('0' + (seconds % 60)).slice(-2);
         };
+        scope.offerRemainingSeconds = function (offer) {
+          if (typeof offer.expiresAt !== 'number' || !isFinite(offer.expiresAt)) return null;
+          return Math.max(0, Math.ceil(offer.expiresAt - Date.now() / 1000));
+        };
+        scope.offerExpired = function (offer) {
+          return offer.expired || scope.offerRemainingSeconds(offer) === 0;
+        };
         scope.money = function (value) {
           value = Number(value);
           return isFinite(value) ? '$' + value.toFixed(2) : '—';
@@ -82,7 +89,8 @@
         };
         scope.respond = function (action, listing, offer) {
           if (scope.busy || !scope.s || !scope.s.available ||
-              ['accept', 'decline'].indexOf(action) < 0 || !listing || !offer) return;
+              ['accept', 'decline'].indexOf(action) < 0 || !listing || !offer ||
+              offer.disabled || scope.offerExpired(offer)) return;
           var listingId = Number(listing.id);
           var offerId = Number(offer.id);
           if (!isFinite(listingId) || listingId <= 0 || Math.floor(listingId) !== listingId ||

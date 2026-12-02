@@ -1,5 +1,7 @@
 local M = {}
 
+local defaultOfferTTL = 500 -- BeamNG 0.40.6 marketplace fallback for offers without a TTL.
+
 local function finiteNumber(value)
   return type(value) == 'number' and value == value and math.abs(value) < math.huge
 end
@@ -20,6 +22,7 @@ end
 
 function M.normalizeListings(listings)
   local result = {}
+  local now = os.time()
   for _, listing in ipairs(type(listings) == 'table' and listings or {}) do
     if type(listing) == 'table' and finiteNumber(listing.id) then
       local normalized = {
@@ -34,12 +37,16 @@ function M.normalizeListings(listings)
       for _, offer in ipairs(type(listing.offers) == 'table' and listing.offers or {}) do
         if type(offer) == 'table' and finiteNumber(offer.id) and finiteNumber(offer.value) then
           local buyer = type(offer.buyerPersonality) == 'table' and offer.buyerPersonality.name or nil
-          local expired = offer.expired == true or (finiteNumber(offer.ttl) and offer.ttl <= 0)
+          local ttl = offer.ttl == nil and defaultOfferTTL or offer.ttl
+          local expiresAt = finiteNumber(offer.timestamp) and finiteNumber(ttl) and offer.timestamp + ttl or nil
+          if not finiteNumber(expiresAt) then expiresAt = nil end
+          local expired = offer.expired == true or (offer.expiredViewCounter ~= nil and offer.expiredViewCounter ~= false)
+            or (finiteNumber(ttl) and ttl <= 0) or (expiresAt ~= nil and expiresAt <= now)
           normalized.offers[#normalized.offers + 1] = {
             id = offer.id,
             value = offer.value,
             buyerName = type(buyer) == 'string' and buyer or 'Buyer',
-            remainingSeconds = finiteNumber(offer.ttl) and math.max(0, offer.ttl) or nil,
+            expiresAt = expiresAt,
             expired = expired,
             disabled = normalized.disabled or offer.disabled == true or expired
               or offer.negotiationPossible == false

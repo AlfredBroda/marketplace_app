@@ -17,6 +17,8 @@ This mod adds a **Vehicle Marketplace** app for Career mode in **BeamNG.drive**.
 
 This mod was written for **BeamNG.drive version 0.40.6**. Other game versions may change the Lua API or UI behavior this mod relies on.
 
+Offer countdowns use the game's offer creation time and lifetime; offers without a creation time do not show a countdown.
+
 ## Troubleshooting
 
 - If accepting an offer reports an error, the game may have partially processed the sale. Check your inventory and balance before retrying, then use **Refresh** to reload the app.
