@@ -33,10 +33,16 @@
         scope.refreshQueued = false;
         scope.refreshInterval = 30000;
         scope.nextUpdateAt = null;
-        scope.ui = {minimized: false, hidden: false};
+        var storageKey = 'beamMarketplace.minimized';
+        var initialStateHandled = false;
+        function loadMinimized() {
+          try { return window.localStorage.getItem(storageKey) === 'true'; } catch (e) { return false; }
+        }
+        scope.ui = {minimized: loadMinimized(), hidden: false};
         scope.transportError = null;
         scope.setMinimized = function (minimized) {
           scope.ui.minimized = minimized === true;
+          try { window.localStorage.setItem(storageKey, String(scope.ui.minimized)); } catch (e) {}
         };
         scope.toggleMinimized = function () {
           scope.setMinimized(!scope.ui.minimized);
@@ -114,6 +120,10 @@
               listing.offers = asArray(listing.offers);
             });
             scope.s = state;
+            if (!initialStateHandled) {
+              initialStateHandled = true;
+              if (state.listings.length === 0) scope.setMinimized(true);
+            }
             scope.busy = false;
             scope.pendingAction = null;
             scope.nextUpdateAt = scope.hasOffers() ? Date.now() + scope.refreshInterval : null;
