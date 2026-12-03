@@ -59,11 +59,19 @@ function M.normalizeListings(listings)
   return result
 end
 
-function M.normalizePrivateListings(vehicles)
+function M.privateListingAvailable(vehicle, now, inspectedShopId)
+  return type(vehicle) == 'table' and vehicle.sellerId == 'private' and finiteNumber(vehicle.shopId)
+    and not (finiteNumber(vehicle.soldViewCounter) and vehicle.soldViewCounter > 0)
+    and not (vehicle.shopId ~= inspectedShopId and not vehicle.staticOffer
+      and finiteNumber(vehicle.generationTime) and finiteNumber(vehicle.offerTTL)
+      and (now or os.time()) - vehicle.generationTime > vehicle.offerTTL)
+end
+
+function M.normalizePrivateListings(vehicles, inspectedShopId)
   local result = {}
+  local now = os.time()
   for _, vehicle in ipairs(type(vehicles) == 'table' and vehicles or {}) do
-    if type(vehicle) == 'table' and vehicle.sellerId == 'private' and finiteNumber(vehicle.shopId)
-        and not (finiteNumber(vehicle.soldViewCounter) and vehicle.soldViewCounter > 0) then
+    if M.privateListingAvailable(vehicle, now, inspectedShopId) then
       local name = translatedName(vehicle.Name)
       if finiteNumber(vehicle.year) then name = tostring(vehicle.year) .. ' ' .. name end
       result[#result + 1] = {

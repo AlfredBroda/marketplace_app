@@ -1,5 +1,36 @@
 local M = {}
 local core = require('beamMarketplace/core')
+local pendingRouteId
+local pendingRouteSeconds = 0
+local inspectionCheckSeconds = 0
+local lastInspection
+
+local function finiteNumber(value)
+  return type(value) == 'number' and value == value and math.abs(value) < math.huge
+end
+
+local function getInspectionState()
+  local inspect = career_modules_inspectVehicle
+  if type(inspect) ~= 'table' or type(inspect.getInspectVehiclePoi) ~= 'function' then
+    return {error = 'Vehicle inspection status is unavailable.', pendingShopId = pendingRouteId}
+  end
+  local ok, poi = pcall(inspect.getInspectVehiclePoi)
+  if not ok then
+    return {error = 'Could not read vehicle inspection status: ' .. tostring(poi), pendingShopId = pendingRouteId}
+  end
+  if poi == nil then return {pendingShopId = pendingRouteId} end
+  local info = type(poi) == 'table' and type(poi.data) == 'table' and poi.data.testDriveInfo
+  local vehicle = type(info) == 'table' and info.vehicleInfo
+  local id = type(vehicle) == 'table' and vehicle.shopId
+  if not finiteNumber(id) or id < 0 or id ~= math.floor(id) then
+    return {error = 'The vehicle inspection marker contains invalid vehicle data.', pendingShopId = pendingRouteId}
+  end
+  if pendingRouteId == id then
+    pendingRouteId = nil
+    pendingRouteSeconds = 0
+  end
+  return {shopId = id, pendingShopId = pendingRouteId}
+end
 
 local function triggerState(state)
   if guihooks and type(guihooks.trigger) == 'function' then
@@ -7,8 +38,8 @@ local function triggerState(state)
   end
 end
 
-local function stateWithError(message)
-  local state = {available = false, listings = {}, privateListings = {}, error = message}
+local function stateWithError(message, unavailableShopId)
+  local state = {available = false, listings = {}, privateListings = {}, error = message, unavailableShopId = unavailableShopId}
   triggerState(state)
   return state
 end
@@ -44,7 +75,7 @@ local function getShopping()
   return shopping
 end
 
-local function getPrivateListings()
+local function getPrivateListings(inspectedShopId)
   local shopping, err = getShopping()
   if not shopping then return nil, err end
   if type(shopping.getVehiclesInShop) ~= 'function' then
@@ -53,35 +84,38 @@ local function getPrivateListings()
   local ok, vehicles = pcall(shopping.getVehiclesInShop)
   if not ok then return nil, 'Could not read private seller listings: ' .. tostring(vehicles) end
   if type(vehicles) ~= 'table' then return nil, 'Vehicle shopping returned invalid listings.' end
-  return core.normalizePrivateListings(vehicles)
+  return core.normalizePrivateListings(vehicles, inspectedShopId)
 end
 
-function M.requestState(message, errorMessage, taxiQuote)
+function M.requestState(message, errorMessage, taxiQuote, unavailableShopId)
   local marketplace, err = getMarketplace()
-  if not marketplace then return stateWithError(errorMessage and (errorMessage .. ' ' .. err) or err) end
+  if not marketplace then return stateWithError(errorMessage and (errorMessage .. ' ' .. err) or err, unavailableShopId) end
   if type(marketplace.getListings) ~= 'function' then
     local message = 'The career marketplace cannot provide listings.'
-    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
+    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message, unavailableShopId)
   end
 
   local ok, listings = pcall(marketplace.getListings)
   if not ok then
     local message = 'Could not read marketplace listings: ' .. tostring(listings)
-    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
+    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message, unavailableShopId)
   end
   if type(listings) ~= 'table' then
     local message = 'The career marketplace returned invalid listings.'
-    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
+    return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message, unavailableShopId)
   end
 
-  local privateListings, shoppingError = getPrivateListings()
+  local inspection = getInspectionState()
+  local privateListings, shoppingError = getPrivateListings(inspection.shopId)
   local state = {
     available = true,
     listings = core.normalizeListings(listings),
     privateListings = privateListings or {},
     shoppingError = shoppingError,
     message = message,
-    taxiQuote = taxiQuote
+    taxiQuote = taxiQuote,
+    unavailableShopId = unavailableShopId,
+    inspection = inspection
   }
   if errorMessage then state.error = errorMessage end
   triggerState(state)
@@ -94,10 +128,10 @@ local function validId(value)
   return id
 end
 
-local function actionError(message, refreshListings)
+local function actionError(message, refreshListings, unavailableShopId)
   if log then log('E', 'beamMarketplace', tostring(message)) end
-  if refreshListings then return M.requestState(nil, message) end
-  return stateWithError(message)
+  if refreshListings then return M.requestState(nil, message, nil, unavailableShopId) end
+  return stateWithError(message, unavailableShopId)
 end
 
 function M.action(action, inventoryId, offerId)
@@ -138,10 +172,6 @@ function M.action(action, inventoryId, offerId)
   return M.requestState(action == 'accept' and 'Offer accepted.' or 'Offer declined.')
 end
 
-local function finiteNumber(value)
-  return type(value) == 'number' and value == value and math.abs(value) < math.huge
-end
-
 local function validateShoppingVehicle(shopping, shopId)
   if not career_modules_permissions or type(career_modules_permissions.getStatusForTag) ~= 'function' then
     return nil, 'Vehicle shopping permissions are unavailable.'
@@ -157,11 +187,10 @@ local function validateShoppingVehicle(shopping, shopId)
   end
   local found, vehicle = pcall(shopping.getVehicleInfoByShopId, shopId)
   if not found then return nil, 'Could not look up the vehicle: ' .. tostring(vehicle) end
-  if type(vehicle) ~= 'table' or vehicle.sellerId ~= 'private' or
-      (finiteNumber(vehicle.soldViewCounter) and vehicle.soldViewCounter > 0) or
-      (not vehicle.staticOffer and finiteNumber(vehicle.generationTime) and finiteNumber(vehicle.offerTTL)
-        and os.time() - vehicle.generationTime > vehicle.offerTTL) then
-    return nil, 'This private listing is no longer available.'
+  local inspection = getInspectionState()
+  if inspection.error then return nil, inspection.error end
+  if not core.privateListingAvailable(vehicle, nil, inspection.shopId) then
+    return nil, 'This private listing is no longer available.', true
   end
   if not gameplay_parking or type(gameplay_parking.getParkingSpots) ~= 'function' then
     return nil, 'Vehicle parking locations are unavailable.'
@@ -186,9 +215,9 @@ function M.shoppingAction(action, shopId, confirmedFare)
   local shopping
   shopping, err = getShopping()
   if not shopping then return actionError(err, true) end
-  local spot
-  spot, err = validateShoppingVehicle(shopping, id)
-  if not spot then return actionError(err, true) end
+  local spot, unavailable
+  spot, err, unavailable = validateShoppingVehicle(shopping, id)
+  if not spot then return actionError(err, true, unavailable and id or nil) end
 
   if action == 'quote' or action == 'taxi' then
     if not career_modules_quickTravel or type(career_modules_quickTravel.getPriceForQuickTravel) ~= 'function'
@@ -220,7 +249,51 @@ function M.shoppingAction(action, shopId, confirmedFare)
     return actionError('Could not start the vehicle inspection: ' .. tostring(result), true)
   end
   if result == false then return actionError('The vehicle inspection could not be started.', true) end
+  if action == 'route' then
+    pendingRouteId = id
+    pendingRouteSeconds = 0
+  end
   return M.requestState(action == 'route' and 'Starting vehicle inspection and setting route.' or 'Starting taxi to vehicle.')
+end
+
+function M.onUpdate(dtReal)
+  if not career_career or type(career_career.isActive) ~= 'function' or not career_career.isActive() then
+    pendingRouteId = nil
+    pendingRouteSeconds = 0
+    lastInspection = nil
+    inspectionCheckSeconds = 0
+    return
+  end
+  inspectionCheckSeconds = inspectionCheckSeconds + dtReal
+  if pendingRouteId ~= nil then pendingRouteSeconds = pendingRouteSeconds + dtReal end
+  if inspectionCheckSeconds < 0.5 then return end
+  inspectionCheckSeconds = 0
+  local inspection = getInspectionState()
+  if pendingRouteId ~= nil and pendingRouteSeconds >= 30 then
+    local message = 'Vehicle inspection did not start. Check the game before retrying.'
+    if log then log('E', 'beamMarketplace', message) end
+    pendingRouteId = nil
+    pendingRouteSeconds = 0
+    inspection.pendingShopId = nil
+    inspection.error = message
+  end
+  if not lastInspection or inspection.shopId ~= lastInspection.shopId or
+      inspection.pendingShopId ~= lastInspection.pendingShopId or inspection.error ~= lastInspection.error then
+    lastInspection = inspection
+    if guihooks and type(guihooks.trigger) == 'function' then
+      guihooks.trigger('MarketplaceInspectionState', inspection)
+    end
+  end
+end
+
+function M.cancelPendingRoute()
+  if pendingRouteId == nil then return end
+  pendingRouteId = nil
+  pendingRouteSeconds = 0
+  lastInspection = getInspectionState()
+  if guihooks and type(guihooks.trigger) == 'function' then
+    guihooks.trigger('MarketplaceInspectionState', lastInspection)
+  end
 end
 
 return M

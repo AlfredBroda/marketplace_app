@@ -192,6 +192,11 @@
   overflow-wrap: anywhere;
 }
 
+.beam-marketplace .bt-listing-title small.bt-unavailable {
+  color: #ffb6a8;
+  font-weight: 700;
+}
+
 .beam-marketplace .bt-listing-title span {
   color: var(--market-accent);
   font-weight: 700;

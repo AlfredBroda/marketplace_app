@@ -5,7 +5,7 @@
       <div>
         <strong>Vehicle Marketplace</strong>
         <a href="" class="bt-header-count" ng-if="s && s.available && !s.shoppingError"
-          ng-click="$event.preventDefault(); openTab('buying')" ng-attr-aria-label="{{s.privateListings.length}} available, open buying listings">{{s.privateListings.length}} available</a>
+          ng-click="$event.preventDefault(); openTab('buying')" ng-attr-aria-label="{{availablePrivateCount()}} available, open buying listings">{{availablePrivateCount()}} available</a>
         <a href="" class="bt-header-count" ng-if="s && s.available"
           ng-click="$event.preventDefault(); openTab('selling')" ng-attr-aria-label="{{s.listings.length}} listed, open selling listings">{{s.listings.length}} listed</a>
       </div>
@@ -26,7 +26,7 @@
 
     <main class="bt-body" aria-label="Vehicle marketplace">
       <p class="bt-state" ng-if="!s">Connecting to the marketplace…</p>
-      <p class="bt-state bt-error" ng-if="transportError" role="alert">{{transportError}}</p>
+      <p class="bt-state bt-error" ng-if="transportError || inspection.error" role="alert">{{transportError || inspection.error}}</p>
       <p class="bt-state bt-error" ng-if="s.error" role="alert">{{s.error}}</p>
       <button type="button" class="bt-button" ng-if="s.error" ng-click="refresh()" ng-disabled="busy">Refresh</button>
       <p class="bt-state bt-message" ng-if="s.message" role="status">{{s.message}}</p>
@@ -92,18 +92,19 @@
               <span ng-if="listing.askingPrice != null">Asking {{money(listing.askingPrice)}}</span>
               <small ng-if="listing.marketValue != null">Market value {{money(listing.marketValue)}}</small>
               <small ng-if="listing.sellerName">Seller: {{listing.sellerName}}</small>
+              <small ng-if="listing.unavailable" class="bt-unavailable">Unavailable</small>
             </div>
           </header>
           <div class="bt-shopping-actions">
             <button type="button" class="bt-button" ng-click="privateAction('route', listing)"
-              ng-disabled="busy">Set Route</button>
+              ng-disabled="busy || listing.unavailable || s.shoppingError || inspection.error || waitingForListing(listing)">{{waitingForListing(listing) ? 'Waiting' : 'Set Route'}}</button>
             <button type="button" class="bt-button" ng-click="privateAction('quote', listing)"
-              ng-disabled="busy">Call Taxi</button>
+              ng-disabled="busy || listing.unavailable || s.shoppingError || inspection.error">Call Taxi</button>
           </div>
-          <div class="bt-taxi-confirm" ng-if="s.taxiQuote && s.taxiQuote.id === listing.id">
+          <div class="bt-taxi-confirm" ng-if="!listing.unavailable && s.taxiQuote && s.taxiQuote.id === listing.id">
             <p>Estimated taxi fare: {{money(s.taxiQuote.fare)}}. The final fare is calculated when the taxi arrives.</p>
             <button type="button" class="bt-button bt-accept" ng-click="privateAction('taxi', listing)"
-              ng-disabled="busy">Confirm Taxi</button>
+              ng-disabled="busy || inspection.error">Confirm Taxi</button>
             <button type="button" class="bt-button" ng-click="cancelTaxi()" ng-disabled="busy">Cancel</button>
           </div>
         </section>

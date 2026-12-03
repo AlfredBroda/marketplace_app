@@ -1,0 +1,33 @@
+966.19424|E|GELua.beamMarketplace.beamMarketplace| This private listing is no longer available.
+972.37304|I|GELua.ui_missionInfo.MissionInfo| 1 action triggered. Looking for 1 action in { <function 1> }
+972.37384|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition started: career.computer (transition_20_3b0df752-ecde-4ebe-88e7-bedb6717f82b)
+972.42769|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase startup -> routeCommit for route: career.computer after 0.03s
+972.53457|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase routeCommit -> mountReady for route: career.computer after 0.03s
+972.61046|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition completed: transition_20_3b0df752-ecde-4ebe-88e7-bedb6717f82b
+974.70926|I|GELua.career_modules_vehicleShopping.Career| Generating 0 vehicles for belascoAuto
+974.88687|I|GELua.career_modules_vehicleShopping.Career| Generating 0 vehicles for jeffersonmotors
+975.04677|I|GELua.career_modules_vehicleShopping.Career| Generating 1 vehicles for private
+975.21968|I|GELua.career_modules_vehicleShopping.Career| Generating 0 vehicles for quarrysideAutoSales
+975.45831|I|GELua.career_modules_vehicleShopping.Career| Generating 0 vehicles for richsmotorcompany
+975.70401|I|GELua.career_modules_vehicleShopping.Career| Generating 0 vehicles for truckShop
+976.20690|I|GELua.career_modules_vehicleShopping.Career| Vehicles in shop: 62
+976.45775|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition started: career.computer.vehicleShopping (transition_21_1b0b2924-f728-4642-a898-d2ab87b91d5e)
+976.53085|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase startup -> routeCommit for route: career.computer.vehicleShopping after 0.04s
+976.62956|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase routeCommit -> mountReady for route: career.computer.vehicleShopping after 0.02s
+976.79407|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition completed: transition_21_1b0b2924-f728-4642-a898-d2ab87b91d5e
+978.79810|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition started: career.computer.vehicleShopping.vehicles (transition_22_9d6da4e3-daee-44d2-8258-35b02262d756)
+978.87947|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase startup -> routeCommit for route: career.computer.vehicleShopping.vehicles after 0.03s
+979.35039|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase routeCommit -> mountReady for route: career.computer.vehicleShopping.vehicles after 0.07s
+979.51993|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition completed: transition_22_9d6da4e3-daee-44d2-8258-35b02262d756
+989.66532|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition started: career.computer (transition_23_aecc4f03-243b-44f1-9858-095a934a7a0e)
+989.76959|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase startup -> routeCommit for route: career.computer after 0.04s
+989.91718|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase routeCommit -> mountReady for route: career.computer after 0.03s
+989.96517|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition completed: transition_23_aecc4f03-243b-44f1-9858-095a934a7a0e
+991.28222|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition started: career.computer.vehicleInventory (transition_24_4136a430-f11d-46c5-9da3-9fad8141a203)
+991.35942|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase startup -> routeCommit for route: career.computer.vehicleInventory after 0.04s
+991.47484|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase routeCommit -> mountReady for route: career.computer.vehicleInventory after 0.02s
+991.59577|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition completed: transition_24_4136a430-f11d-46c5-9da3-9fad8141a203
+996.45890|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition started: career.computer (transition_25_cd30eb73-f4a0-4c2d-87e1-fc28b7e1c386)
+996.51283|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase startup -> routeCommit for route: career.computer after 0.03s
+996.63236|D|GELua.ge_extensions_ui_router_managers_transitionManager.Router| Router phase routeCommit -> mountReady for route: career.computer after 0.02s
+996.69435|D|GELua.ge_extensions_ui_router_managers_transitionManager.TransitionManager| Transition completed: transition_25_cd30eb73-f4a0-4c2d-87e1-fc28b7e1c386

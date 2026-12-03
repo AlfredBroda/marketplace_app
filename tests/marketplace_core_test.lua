@@ -53,9 +53,11 @@ local privateListings = core.normalizePrivateListings({
   {shopId = 13, sellerId = 'dealer', Name = 'Dealer vehicle'},
   {shopId = 14, sellerId = 'private', soldViewCounter = 1},
   {shopId = 15, sellerId = 'private', Name = {txt = 'Sunburst'}, soldViewCounter = 0},
+  {shopId = 16, sellerId = 'private', generationTime = now - 11, offerTTL = 10},
+  {shopId = 17, sellerId = 'private', generationTime = now - 11, offerTTL = 10, staticOffer = true},
   {shopId = 'bad', sellerId = 'private'}
 })
-assert(#privateListings == 2)
+assert(#privateListings == 3)
 assert(privateListings[1].id == 12)
 assert(privateListings[1].name == '1990 Covet')
 assert(privateListings[1].brand == 'Ibishu')
@@ -64,5 +66,10 @@ assert(privateListings[1].askingPrice == 2500)
 assert(privateListings[1].marketValue == 2700)
 assert(privateListings[1].sellerName == 'Pat')
 assert(privateListings[2].name == 'Sunburst')
+assert(privateListings[3].id == 17)
+local expiredPrivate = {shopId = 18, sellerId = 'private', generationTime = now - 11, offerTTL = 10}
+assert(not core.privateListingAvailable(expiredPrivate, now))
+assert(core.privateListingAvailable(expiredPrivate, now, 18))
+assert(#core.normalizePrivateListings({expiredPrivate}, 18) == 1)
 
 print('all marketplace core tests passed')

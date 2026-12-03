@@ -22,6 +22,12 @@ local logs = {}
 local vehicle = {shopId = 20, sellerId = 'private', Name = 'Covet', Value = 2000, parkingSpotName = 'spot'}
 local fare, allowed, affordable = 12.5, true, true
 local spot = {pos = {x = 1, y = 2, z = 3}}
+local inspectedShopId
+career_modules_inspectVehicle = {getInspectVehiclePoi = function()
+  if inspectedShopId ~= nil then
+    return {data = {testDriveInfo = {vehicleInfo = {shopId = inspectedShopId}}}}
+  end
+end}
 career_modules_permissions = {getStatusForTag = function(tag)
   assert(tag == 'vehicleShopping')
   return {allow = allowed}
@@ -64,8 +70,9 @@ career_modules_marketplace = {
   end
 }
 guihooks = {trigger = function(name, state)
-  assert(name == 'MarketplaceState')
-  _G.lastMarketplaceState = state
+  if name == 'MarketplaceState' then _G.lastMarketplaceState = state
+  elseif name == 'MarketplaceInspectionState' then _G.lastInspectionState = state
+  else error('Unexpected event: ' .. tostring(name)) end
 end}
 
 local marketplace = require('beamMarketplace')
@@ -79,6 +86,37 @@ assert(state.privateListings[1].name == 'Covet')
 marketplace.shoppingAction('route', 20)
 assert(calls.route == 20)
 assert(lastMarketplaceState.message:find('setting route', 1, true))
+assert(lastMarketplaceState.inspection.pendingShopId == 20)
+marketplace.onUpdate(0.5)
+assert(lastInspectionState.pendingShopId == 20)
+inspectedShopId = 20
+marketplace.onUpdate(0.5)
+assert(lastInspectionState.shopId == 20 and lastInspectionState.pendingShopId == nil)
+vehicle.generationTime, vehicle.offerTTL = os.time() - 10, 5
+assert(#marketplace.requestState().privateListings == 1)
+vehicle.generationTime, vehicle.offerTTL = nil, nil
+inspectedShopId = 21
+marketplace.onUpdate(0.5)
+assert(lastInspectionState.shopId == 21)
+inspectedShopId = nil
+marketplace.onUpdate(0.5)
+assert(lastInspectionState.shopId == nil)
+
+marketplace.shoppingAction('route', 20)
+marketplace.onUpdate(30)
+assert(lastInspectionState.pendingShopId == nil)
+assert(lastInspectionState.error:find('did not start', 1, true))
+marketplace.shoppingAction('route', 20)
+marketplace.cancelPendingRoute()
+assert(lastInspectionState.pendingShopId == nil)
+career_modules_inspectVehicle.getInspectVehiclePoi = function() error('POI failure') end
+assert(marketplace.requestState().inspection.error:find('POI failure', 1, true))
+career_modules_inspectVehicle.getInspectVehiclePoi = function()
+  if inspectedShopId ~= nil then
+    return {data = {testDriveInfo = {vehicleInfo = {shopId = inspectedShopId}}}}
+  end
+end
+
 marketplace.shoppingAction('quote', 20)
 assert(lastMarketplaceState.taxiQuote.id == 20 and lastMarketplaceState.taxiQuote.fare == 12.5)
 fare = 15
@@ -97,14 +135,18 @@ allowed = false
 calls.route = nil
 marketplace.shoppingAction('route', 20)
 assert(not calls.route and lastMarketplaceState.error:find('currently unavailable', 1, true))
+assert(lastMarketplaceState.unavailableShopId == nil)
 allowed = true
 vehicle.soldViewCounter = 1
 marketplace.shoppingAction('route', 20)
 assert(not calls.route and lastMarketplaceState.error:find('no longer available', 1, true))
+assert(lastMarketplaceState.unavailableShopId == 20)
 vehicle.soldViewCounter = nil
 vehicle.generationTime, vehicle.offerTTL = os.time() - 10, 5
 marketplace.shoppingAction('route', 20)
 assert(not calls.route and lastMarketplaceState.error:find('no longer available', 1, true))
+assert(lastMarketplaceState.unavailableShopId == 20)
+assert(#lastMarketplaceState.privateListings == 0)
 vehicle.generationTime, vehicle.offerTTL = nil, nil
 vehicle.sellerId = 'dealer'
 marketplace.shoppingAction('route', 20)
@@ -121,6 +163,7 @@ assert(not calls.route and lastMarketplaceState.error:find('Invalid private list
 vehicle = nil
 marketplace.shoppingAction('taxi', 20, 15)
 assert(not calls.taxi and lastMarketplaceState.error:find('no longer available', 1, true))
+assert(lastMarketplaceState.unavailableShopId == 20)
 vehicle = {shopId = 20, sellerId = 'private', Name = 'Covet', Value = 2000, parkingSpotName = 'spot'}
 career_modules_vehicleShopping.showVehicle = function() error('inspection error') end
 marketplace.shoppingAction('route', 20)

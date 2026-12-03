@@ -21,6 +21,32 @@
           return aPrice === bPrice ? 0 : (aPrice < bPrice ? -1 : 1);
         }
 
+        function mergePrivateListings(state, previous, isRefresh) {
+          var canReadListings = state.available && !state.shoppingError;
+          var incoming = canReadListings ? asArray(state.privateListings) : [];
+          var byId = Object.create(null);
+          var result = incoming.map(function (listing) {
+            var copy = Object.assign({}, listing);
+            byId[copy.id] = copy;
+            return copy;
+          });
+          previous.forEach(function (listing) {
+            var current = byId[listing.id];
+            if (current) {
+              if (listing.unavailable && !isRefresh) current.unavailable = true;
+            } else if (!canReadListings || !listing.unavailable || !isRefresh) {
+              var retained = Object.assign({}, listing);
+              if (canReadListings) retained.unavailable = true;
+              byId[retained.id] = retained;
+              result.push(retained);
+            }
+          });
+          if (state.unavailableShopId != null && byId[state.unavailableShopId]) {
+            byId[state.unavailableShopId].unavailable = true;
+          }
+          return result.sort(byAskingPrice);
+        }
+
         function send(command) {
           if (typeof bngApi !== 'undefined' && typeof bngApi.engineLua === 'function') {
             bngApi.engineLua(command);
@@ -36,6 +62,7 @@
         scope.s = null;
         scope.busy = false;
         scope.pendingAction = null;
+        scope.inspection = {};
         scope.refreshQueued = false;
         scope.refreshInterval = 30000;
         scope.nextUpdateAt = null;
@@ -68,6 +95,11 @@
           return !!scope.s && scope.s.available && scope.s.listings.some(function (listing) {
             return listing.offers.length > 0;
           });
+        };
+        scope.availablePrivateCount = function () {
+          return scope.s ? scope.s.privateListings.filter(function (listing) {
+            return !listing.unavailable;
+          }).length : 0;
         };
         scope.refresh = function () {
           if (scope.busy) return;
@@ -110,6 +142,14 @@
           return !!scope.pendingAction && scope.pendingAction.action === action &&
             scope.pendingAction.listingId === listing.id && scope.pendingAction.offerId === offer.id;
         };
+        scope.waitingForListing = function (listing) {
+          if (listing.unavailable) return false;
+          if (scope.pendingAction && scope.pendingAction.action === 'route' &&
+              scope.pendingAction.listingId === listing.id) return true;
+          var id = scope.inspection.pendingShopId != null ?
+            scope.inspection.pendingShopId : scope.inspection.shopId;
+          return id != null && id === listing.id;
+        };
         scope.respond = function (action, listing, offer) {
           if (scope.busy || !scope.s || !scope.s.available ||
               ['accept', 'decline'].indexOf(action) < 0 || !listing || !offer ||
@@ -128,7 +168,8 @@
         };
 
         scope.privateAction = function (action, listing) {
-          if (scope.busy || !scope.s || !scope.s.available || !listing ||
+          if (scope.busy || !scope.s || !scope.s.available || scope.s.shoppingError || scope.inspection.error ||
+              !listing || listing.unavailable || (action === 'route' && scope.waitingForListing(listing)) ||
               ['route', 'quote', 'taxi'].indexOf(action) < 0) return;
           var id = Number(listing.id);
           if (!isFinite(id) || id < 0 || Math.floor(id) !== id) return;
@@ -154,8 +195,12 @@
             var refreshQueued = scope.refreshQueued;
             scope.refreshQueued = false;
             state.listings = asArray(state.listings);
-            state.privateListings = asArray(state.privateListings).slice().sort(byAskingPrice);
-            if (scope.ui.tab !== 'buying') state.taxiQuote = null;
+            state.privateListings = mergePrivateListings(state, scope.s ? scope.s.privateListings : [], !scope.pendingAction);
+            if (state.inspection) scope.inspection = state.inspection;
+            if (scope.ui.tab !== 'buying' || !state.available || state.shoppingError ||
+                (state.taxiQuote && !state.privateListings.some(function (listing) {
+                  return listing.id === state.taxiQuote.id && !listing.unavailable;
+                }))) state.taxiQuote = null;
             state.listings.forEach(function (listing) {
               listing.offers = asArray(listing.offers);
             });
@@ -172,7 +217,19 @@
           });
         });
 
+        scope.$on('MarketplaceInspectionState', function (_, inspection) {
+          if (!inspection || typeof inspection !== 'object') return;
+          scope.$evalAsync(function () {
+            scope.inspection = inspection;
+            if (inspection.error) scope.transportError = inspection.error;
+          });
+        });
+
         scope.$on('toastrMsg', function (_, notification) {
+          if (notification && scope.inspection.pendingShopId != null &&
+              notification.title === $translate.instant('ui.career.inspectVehicle.message.spawnFailed')) {
+            send('if beamMarketplace then beamMarketplace.cancelPendingRoute() end');
+          }
           if (!notification ||
               notification.title !== $translate.instant('ui.career.vehicleMarketplace.toast.newOffer.title')) return;
           scope.$evalAsync(function () {
