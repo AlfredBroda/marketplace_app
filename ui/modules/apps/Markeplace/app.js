@@ -38,7 +38,7 @@
         function loadMinimized() {
           try { return window.localStorage.getItem(storageKey) === 'true'; } catch (e) { return false; }
         }
-        scope.ui = {minimized: loadMinimized(), hidden: false};
+        scope.ui = {minimized: loadMinimized(), hidden: false, tab: 'selling'};
         scope.transportError = null;
         scope.setMinimized = function (minimized) {
           scope.ui.minimized = minimized === true;
@@ -46,6 +46,17 @@
         };
         scope.toggleMinimized = function () {
           scope.setMinimized(!scope.ui.minimized);
+        };
+        scope.selectTab = function (tab) {
+          if (tab !== 'selling' && tab !== 'buying') return;
+          if (scope.s && tab !== 'buying') scope.s.taxiQuote = null;
+          scope.ui.tab = tab;
+          if (tab === 'buying' && !scope.busy) scope.refresh();
+        };
+        scope.openTab = function (tab) {
+          if (tab !== 'selling' && tab !== 'buying') return;
+          scope.setMinimized(false);
+          scope.selectTab(tab);
         };
         scope.hasOffers = function () {
           return !!scope.s && scope.s.available && scope.s.listings.some(function (listing) {
@@ -110,12 +121,35 @@
           }
         };
 
+        scope.privateAction = function (action, listing) {
+          if (scope.busy || !scope.s || !scope.s.available || !listing ||
+              ['route', 'quote', 'taxi'].indexOf(action) < 0) return;
+          var id = Number(listing.id);
+          if (!isFinite(id) || id < 0 || Math.floor(id) !== id) return;
+          var quote = scope.s.taxiQuote;
+          if (action === 'taxi' && (!quote || quote.id !== id ||
+              typeof quote.fare !== 'number' || !isFinite(quote.fare) || quote.fare < 0)) return;
+          scope.busy = true;
+          scope.transportError = null;
+          scope.pendingAction = {action: action, listingId: id};
+          var fare = action === 'taxi' ? ',' + JSON.stringify(quote.fare) : '';
+          if (!send('if beamMarketplace then beamMarketplace.shoppingAction(' + JSON.stringify(action) + ',' +
+              JSON.stringify(id) + fare + ') end')) {
+            scope.pendingAction = null;
+          }
+        };
+        scope.cancelTaxi = function () {
+          if (scope.s && !scope.busy) scope.s.taxiQuote = null;
+        };
+
         scope.$on('MarketplaceState', function (_, state) {
           if (!state || typeof state.available !== 'boolean') return;
           scope.$evalAsync(function () {
             var refreshQueued = scope.refreshQueued;
             scope.refreshQueued = false;
             state.listings = asArray(state.listings);
+            state.privateListings = asArray(state.privateListings);
+            if (scope.ui.tab !== 'buying') state.taxiQuote = null;
             state.listings.forEach(function (listing) {
               listing.offers = asArray(listing.offers);
             });
@@ -126,7 +160,7 @@
             }
             scope.busy = false;
             scope.pendingAction = null;
-            scope.nextUpdateAt = scope.hasOffers() ? Date.now() + scope.refreshInterval : null;
+            scope.nextUpdateAt = (scope.hasOffers() || scope.ui.tab === 'buying') ? Date.now() + scope.refreshInterval : null;
             scope.transportError = null;
             if (refreshQueued) scope.refresh();
           });
@@ -152,9 +186,10 @@
           });
         });
 
-        // The marketplace computer refreshes state on exit, so empty states can skip fallback polling.
+        // Selling without offers can skip fallback polling; buying needs current shop snapshots.
         var refreshTimer = $interval(function () {
-          if (scope.hasOffers() && !scope.busy && Date.now() >= scope.nextUpdateAt) scope.refresh();
+          if ((scope.hasOffers() || scope.ui.tab === 'buying') && !scope.busy && !(scope.s && scope.s.taxiQuote) &&
+              scope.nextUpdateAt !== null && Date.now() >= scope.nextUpdateAt) scope.refresh();
         }, 1000);
         scope.$on('$destroy', function () {
           $interval.cancel(refreshTimer);

@@ -6,8 +6,14 @@ var intervalCallback;
 var handlers = {};
 var commands = [];
 var now = 1000000;
+var intervalActive = false;
+var storage = {};
 
 Date.now = function () { return now; };
+global.window = {localStorage: {
+  getItem: function (key) { return storage[key]; },
+  setItem: function (key, value) { storage[key] = value; }
+}};
 global.angular = {
   module: function () {
     return {directive: function (_, definition) { directive = definition[definition.length - 1]; }};
@@ -16,13 +22,13 @@ global.angular = {
 global.bngApi = {engineLua: function (command) { commands.push(command); }};
 
 require('../ui/modules/apps/Markeplace/app.js');
-var interval = function (callback) { intervalCallback = callback; return 1; };
-interval.cancel = function () {};
+var interval = function (callback) { intervalCallback = callback; intervalActive = true; return 1; };
+interval.cancel = function () { intervalActive = false; };
 var scope = {
   $on: function (name, callback) { handlers[name] = callback; },
   $evalAsync: function (callback) { callback(); }
 };
-directive(interval, {instant: function () {}}).link(scope);
+directive(interval, {instant: function (key) { return key; }}).link(scope);
 
 var offer = {id: 5, expiresAt: 1010};
 var listing = {id: 9, offers: [offer]};
@@ -48,5 +54,84 @@ assert.strictEqual(scope.offerExpired(renewedOffer), false);
 assert.strictEqual(scope.offerRemainingSeconds({}), null);
 assert.strictEqual(scope.offerExpired({}), false);
 assert.strictEqual(scope.offerExpired({expired: true}), true);
+
+scope.selectTab('buying');
+assert.strictEqual(scope.ui.tab, 'buying');
+assert.strictEqual(scope.busy, true);
+handlers.MarketplaceState(null, {
+  available: true, listings: [], privateListings: {'1': {id: 20}}
+});
+assert.strictEqual(scope.s.privateListings.length, 1);
+assert.strictEqual(scope.nextUpdateSeconds(), 30);
+commandCount = commands.length;
+now += 30000;
+intervalCallback();
+assert.strictEqual(commands.length, commandCount + 1);
+handlers.MarketplaceState(null, {available: true, listings: []});
+assert.deepStrictEqual(scope.s.privateListings, []);
+scope.selectTab('selling');
+commandCount = commands.length;
+now += 30000;
+intervalCallback();
+assert.strictEqual(commands.length, commandCount);
+
+var activeOffer = {id: 6, expiresAt: now / 1000 + 60};
+handlers.MarketplaceState(null, {available: true, listings: [{id: 9, offers: [activeOffer]}]});
+if (handlers.physicsStateChanged) handlers.physicsStateChanged(null, false);
+assert.strictEqual(intervalActive, true);
+commandCount = commands.length;
+now += 30000;
+assert.strictEqual(scope.offerRemainingSeconds(activeOffer), 30);
+assert.strictEqual(scope.nextUpdateSeconds(), 0);
+intervalCallback();
+assert.strictEqual(commands.length, commandCount + 1);
+handlers.MarketplaceState(null, {available: true, listings: []});
+scope.setMinimized(true);
+scope.openTab('buying');
+assert.strictEqual(scope.ui.minimized, false);
+assert.strictEqual(scope.ui.tab, 'buying');
+assert.strictEqual(storage['beamMarketplace.minimized'], 'false');
+assert.strictEqual(scope.busy, true);
+handlers.MarketplaceState(null, {available: true, listings: []});
+scope.setMinimized(true);
+scope.openTab('selling');
+assert.strictEqual(scope.ui.minimized, false);
+assert.strictEqual(scope.ui.tab, 'selling');
+assert.strictEqual(storage['beamMarketplace.minimized'], 'false');
+scope.setMinimized(true);
+scope.openTab('invalid');
+assert.strictEqual(scope.ui.minimized, true);
+assert.strictEqual(scope.ui.tab, 'selling');
+
+scope.openTab('buying');
+handlers.MarketplaceState(null, {available: true, listings: [], privateListings: [{id: 20}]});
+var privateListing = scope.s.privateListings[0];
+scope.privateAction('route', privateListing);
+assert.strictEqual(commands[commands.length - 1], 'if beamMarketplace then beamMarketplace.shoppingAction("route",20) end');
+commandCount = commands.length;
+scope.privateAction('quote', privateListing);
+assert.strictEqual(commands.length, commandCount);
+handlers.MarketplaceState(null, {available: true, listings: [], privateListings: [privateListing]});
+scope.privateAction('taxi', privateListing);
+assert.strictEqual(commands.length, commandCount);
+scope.privateAction('quote', privateListing);
+assert.strictEqual(commands[commands.length - 1], 'if beamMarketplace then beamMarketplace.shoppingAction("quote",20) end');
+handlers.MarketplaceState(null, {available: true, listings: [], privateListings: [privateListing], taxiQuote: {id: 20, fare: 12.5}});
+commandCount = commands.length;
+now += 30000;
+intervalCallback();
+assert.strictEqual(commands.length, commandCount);
+scope.privateAction('taxi', {id: 21});
+assert.strictEqual(commands.length, commandCount);
+scope.privateAction('taxi', privateListing);
+assert.strictEqual(commands[commands.length - 1], 'if beamMarketplace then beamMarketplace.shoppingAction("taxi",20,12.5) end');
+handlers.MarketplaceState(null, {available: true, listings: [], privateListings: [privateListing], taxiQuote: {id: 20, fare: 15}});
+scope.cancelTaxi();
+assert.strictEqual(scope.s.taxiQuote, null);
+scope.privateAction('quote', privateListing);
+scope.selectTab('selling');
+handlers.MarketplaceState(null, {available: true, listings: [], privateListings: [privateListing], taxiQuote: {id: 20, fare: 15}});
+assert.strictEqual(scope.s.taxiQuote, null);
+handlers.$destroy();
 
 console.log('all marketplace countdown tests passed');

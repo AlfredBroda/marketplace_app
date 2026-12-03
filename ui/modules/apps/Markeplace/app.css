@@ -80,6 +80,21 @@
   font-size: 11px;
 }
 
+.beam-marketplace .bt-header-count {
+  color: inherit;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.beam-marketplace .bt-header-count:hover {
+  text-decoration: underline;
+}
+
+.beam-marketplace .bt-header-count:focus-visible {
+  outline: 2px solid var(--market-ink);
+  outline-offset: 2px;
+}
+
 .beam-marketplace .bt-minimize {
   width: 24px;
   height: 24px;
@@ -90,6 +105,31 @@
   color: var(--market-ink);
   font-size: 18px;
   font-weight: 800;
+}
+
+.beam-marketplace .bt-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--market-border);
+}
+
+.beam-marketplace .bt-tabs button {
+  flex: 1;
+  padding: 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--market-muted);
+}
+
+.beam-marketplace .bt-tabs button.bt-tab-active {
+  border-bottom-color: var(--market-accent);
+  color: var(--market-text);
+  font-weight: 700;
+}
+
+.beam-marketplace .bt-tabs button:hover {
+  background: var(--market-surface);
 }
 
 .beam-marketplace .bt-body {
@@ -165,6 +205,25 @@
 .beam-marketplace .bt-no-offers {
   margin: 0;
   padding: 9px;
+}
+
+.beam-marketplace .bt-shopping-actions,
+.beam-marketplace .bt-taxi-confirm {
+  padding: 8px 9px;
+}
+
+.beam-marketplace .bt-shopping-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.beam-marketplace .bt-taxi-confirm {
+  border-top: 1px solid var(--market-border);
+}
+
+.beam-marketplace .bt-taxi-confirm p {
+  margin: 0 0 8px;
 }
 
 .beam-marketplace .bt-offer {

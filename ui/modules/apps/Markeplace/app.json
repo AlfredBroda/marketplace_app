@@ -2,7 +2,7 @@
   "name": "Vehicle Marketplace",
   "author": "Frederoo",
   "version": "0.1.0",
-  "description": "View offers for listed career vehicles and accept or decline them.",
+  "description": "View private seller vehicles and manage offers for your listed career vehicles.",
   "directive": "beamMarketplace",
   "types": [
     "ui.apps.categories.utility"

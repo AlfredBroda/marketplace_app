@@ -1,6 +1,8 @@
 # BeamNG.drive Marketplace Mod
 
-This mod adds a **Vehicle Marketplace** app for Career mode in **BeamNG.drive**. It shows offers for vehicles already listed in the game's Career marketplace and lets you accept or decline those offers from the app. It uses BeamNG's Lua API to read the listings and call the game's native offer actions. Create and manage listings through the in-game marketplace computer; this app does not create listings, it lets you react to offers on the go, withoiut returning to the garage computer each time a favourable offer appears.
+This mod adds a **Vehicle Marketplace** app for Career mode in **BeamNG.drive**. The **Selling** tab shows offers for your listed vehicles and lets you accept or decline them. The **Buying** tab shows private seller listings and lets you set a route or take a taxi to inspect a vehicle. Create listings and purchase vehicles through the in-game marketplace.
+
+Click the available or listed count in the app header to open the corresponding tab.
 
 ## Installation
 
@@ -18,6 +20,9 @@ This mod adds a **Vehicle Marketplace** app for Career mode in **BeamNG.drive**.
 This mod was written for **BeamNG.drive version 0.40.6**. Other game versions may change the Lua API or UI behavior this mod relies on.
 
 Offer countdowns use the game's offer creation time and lifetime; offers without a creation time do not show a countdown.
+Offer deadlines use real time, so countdowns continue while the simulation is paused.
+The Buying tab reads the current vehicle-shopping inventory and refreshes the display every 30 seconds. The game generates and updates that inventory when you open its marketplace; the app does not generate vehicles.
+Taxi fares are estimates; the game calculates the final fare when the taxi takes you to the vehicle. Moving before arrival can change the price.
 
 ## Troubleshooting
 

@@ -47,4 +47,22 @@ assert(expiredListings[1].offers[3].expiresAt == now + 470)
 assert(expiredListings[1].offers[4].expiresAt == nil)
 assert(expiredListings[1].offers[5].expired)
 
+local privateListings = core.normalizePrivateListings({
+  {shopId = 12, sellerId = 'private', Name = 'Covet', Brand = 'Ibishu', year = 1990,
+    preview = '/vehicles/covet.jpg', Value = 2500, marketValue = 2700, sellerName = 'Pat'},
+  {shopId = 13, sellerId = 'dealer', Name = 'Dealer vehicle'},
+  {shopId = 14, sellerId = 'private', soldViewCounter = 1},
+  {shopId = 15, sellerId = 'private', Name = {txt = 'Sunburst'}, soldViewCounter = 0},
+  {shopId = 'bad', sellerId = 'private'}
+})
+assert(#privateListings == 2)
+assert(privateListings[1].id == 12)
+assert(privateListings[1].name == '1990 Covet')
+assert(privateListings[1].brand == 'Ibishu')
+assert(privateListings[1].thumbnail == '/vehicles/covet.jpg')
+assert(privateListings[1].askingPrice == 2500)
+assert(privateListings[1].marketValue == 2700)
+assert(privateListings[1].sellerName == 'Pat')
+assert(privateListings[2].name == 'Sunburst')
+
 print('all marketplace core tests passed')

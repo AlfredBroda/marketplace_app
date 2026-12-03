@@ -8,7 +8,7 @@ local function triggerState(state)
 end
 
 local function stateWithError(message)
-  local state = {available = false, listings = {}, error = message}
+  local state = {available = false, listings = {}, privateListings = {}, error = message}
   triggerState(state)
   return state
 end
@@ -32,7 +32,31 @@ local function getMarketplace()
   return career_modules_marketplace
 end
 
-function M.requestState(message, errorMessage)
+local function getShopping()
+  if not career_modules_vehicleShopping and extensions and type(extensions.load) == 'function' then
+    local loaded, err = pcall(extensions.load, 'career_modules_vehicleShopping')
+    if not loaded then return nil, 'Could not load vehicle shopping: ' .. tostring(err) end
+  end
+  local shopping = career_modules_vehicleShopping
+  if type(shopping) ~= 'table' then
+    return nil, 'Private seller listings are unavailable.'
+  end
+  return shopping
+end
+
+local function getPrivateListings()
+  local shopping, err = getShopping()
+  if not shopping then return nil, err end
+  if type(shopping.getVehiclesInShop) ~= 'function' then
+    return nil, 'Private seller listings are unavailable.'
+  end
+  local ok, vehicles = pcall(shopping.getVehiclesInShop)
+  if not ok then return nil, 'Could not read private seller listings: ' .. tostring(vehicles) end
+  if type(vehicles) ~= 'table' then return nil, 'Vehicle shopping returned invalid listings.' end
+  return core.normalizePrivateListings(vehicles)
+end
+
+function M.requestState(message, errorMessage, taxiQuote)
   local marketplace, err = getMarketplace()
   if not marketplace then return stateWithError(errorMessage and (errorMessage .. ' ' .. err) or err) end
   if type(marketplace.getListings) ~= 'function' then
@@ -50,10 +74,14 @@ function M.requestState(message, errorMessage)
     return stateWithError(errorMessage and (errorMessage .. ' ' .. message) or message)
   end
 
+  local privateListings, shoppingError = getPrivateListings()
   local state = {
     available = true,
     listings = core.normalizeListings(listings),
-    message = message
+    privateListings = privateListings or {},
+    shoppingError = shoppingError,
+    message = message,
+    taxiQuote = taxiQuote
   }
   if errorMessage then state.error = errorMessage end
   triggerState(state)
@@ -108,6 +136,91 @@ function M.action(action, inventoryId, offerId)
   end
 
   return M.requestState(action == 'accept' and 'Offer accepted.' or 'Offer declined.')
+end
+
+local function finiteNumber(value)
+  return type(value) == 'number' and value == value and math.abs(value) < math.huge
+end
+
+local function validateShoppingVehicle(shopping, shopId)
+  if not career_modules_permissions or type(career_modules_permissions.getStatusForTag) ~= 'function' then
+    return nil, 'Vehicle shopping permissions are unavailable.'
+  end
+  local ok, permission = pcall(career_modules_permissions.getStatusForTag, 'vehicleShopping')
+  if not ok or type(permission) ~= 'table' then
+    return nil, 'Could not check vehicle shopping permissions: ' .. tostring(permission)
+  end
+  if not permission.allow then return nil, 'Vehicle shopping is currently unavailable.' end
+
+  if type(shopping.getVehicleInfoByShopId) ~= 'function' then
+    return nil, 'The vehicle shopping lookup is unavailable.'
+  end
+  local found, vehicle = pcall(shopping.getVehicleInfoByShopId, shopId)
+  if not found then return nil, 'Could not look up the vehicle: ' .. tostring(vehicle) end
+  if type(vehicle) ~= 'table' or vehicle.sellerId ~= 'private' or
+      (finiteNumber(vehicle.soldViewCounter) and vehicle.soldViewCounter > 0) or
+      (not vehicle.staticOffer and finiteNumber(vehicle.generationTime) and finiteNumber(vehicle.offerTTL)
+        and os.time() - vehicle.generationTime > vehicle.offerTTL) then
+    return nil, 'This private listing is no longer available.'
+  end
+  if not gameplay_parking or type(gameplay_parking.getParkingSpots) ~= 'function' then
+    return nil, 'Vehicle parking locations are unavailable.'
+  end
+  local spotsOk, spots = pcall(gameplay_parking.getParkingSpots)
+  if not spotsOk or type(spots) ~= 'table' or type(spots.byName) ~= 'table' then
+    return nil, 'Could not read vehicle parking locations: ' .. tostring(spots)
+  end
+  local spot = type(vehicle.parkingSpotName) == 'string' and spots.byName[vehicle.parkingSpotName] or nil
+  if not spot or not spot.pos then return nil, 'The vehicle location is unavailable.' end
+  return spot
+end
+
+function M.shoppingAction(action, shopId, confirmedFare)
+  local id = tonumber(shopId)
+  if (action ~= 'route' and action ~= 'quote' and action ~= 'taxi') or
+      not finiteNumber(id) or id < 0 or id ~= math.floor(id) then
+    return actionError('Invalid private listing action.', true)
+  end
+  local marketplace, err = getMarketplace()
+  if not marketplace then return actionError(err, false) end
+  local shopping
+  shopping, err = getShopping()
+  if not shopping then return actionError(err, true) end
+  local spot
+  spot, err = validateShoppingVehicle(shopping, id)
+  if not spot then return actionError(err, true) end
+
+  if action == 'quote' or action == 'taxi' then
+    if not career_modules_quickTravel or type(career_modules_quickTravel.getPriceForQuickTravel) ~= 'function'
+        or not career_modules_payment or type(career_modules_payment.canPay) ~= 'function' then
+      return actionError('Taxi pricing or payment is unavailable.', true)
+    end
+    local priced, fare = pcall(career_modules_quickTravel.getPriceForQuickTravel, spot.pos)
+    if not priced or not finiteNumber(fare) or fare < 0 then
+      return actionError('Could not calculate the taxi fare: ' .. tostring(fare), true)
+    end
+    local checked, canPay = pcall(career_modules_payment.canPay, {money = {amount = fare}})
+    if not checked or type(canPay) ~= 'boolean' then
+      return actionError('Could not check taxi payment: ' .. tostring(canPay), true)
+    end
+    if not canPay then return actionError('You cannot afford the taxi fare.', true) end
+    if action == 'quote' then return M.requestState(nil, nil, {id = id, fare = fare}) end
+    if not finiteNumber(confirmedFare) or confirmedFare < 0 then
+      return actionError('Invalid taxi fare confirmation.', true)
+    end
+    if confirmedFare ~= fare then
+      return M.requestState('The taxi fare changed. Please confirm the new estimate.', nil, {id = id, fare = fare})
+    end
+  end
+
+  local start = action == 'route' and shopping.showVehicle or shopping.quickTravelToVehicle
+  if type(start) ~= 'function' then return actionError('This vehicle action is unavailable.', true) end
+  local started, result = pcall(start, id)
+  if not started then
+    return actionError('Could not start the vehicle inspection: ' .. tostring(result), true)
+  end
+  if result == false then return actionError('The vehicle inspection could not be started.', true) end
+  return M.requestState(action == 'route' and 'Starting vehicle inspection and setting route.' or 'Starting taxi to vehicle.')
 end
 
 return M

@@ -59,6 +59,27 @@ function M.normalizeListings(listings)
   return result
 end
 
+function M.normalizePrivateListings(vehicles)
+  local result = {}
+  for _, vehicle in ipairs(type(vehicles) == 'table' and vehicles or {}) do
+    if type(vehicle) == 'table' and vehicle.sellerId == 'private' and finiteNumber(vehicle.shopId)
+        and not (finiteNumber(vehicle.soldViewCounter) and vehicle.soldViewCounter > 0) then
+      local name = translatedName(vehicle.Name)
+      if finiteNumber(vehicle.year) then name = tostring(vehicle.year) .. ' ' .. name end
+      result[#result + 1] = {
+        id = vehicle.shopId,
+        name = name,
+        brand = type(vehicle.Brand) == 'string' and vehicle.Brand or nil,
+        sellerName = type(vehicle.sellerName) == 'string' and vehicle.sellerName or nil,
+        thumbnail = type(vehicle.preview) == 'string' and vehicle.preview or nil,
+        askingPrice = finiteNumber(vehicle.Value) and vehicle.Value or nil,
+        marketValue = finiteNumber(vehicle.marketValue) and vehicle.marketValue or nil
+      }
+    end
+  end
+  return result
+end
+
 function M.findOfferIndex(listing, offerId)
   if type(listing) ~= 'table' or type(listing.offers) ~= 'table' or not finiteNumber(offerId) then return nil end
   for index, offer in ipairs(listing.offers) do
