@@ -221,6 +221,22 @@
 }
 
 .beam-marketplace .bt-offer-actions,
+.beam-marketplace .bt-button:hover:not(:disabled) {
+  background: #4a6482;
+}
+
+.beam-marketplace .bt-accept:hover:not(:disabled) {
+  background: #d3f1de;
+}
+
+.beam-marketplace .bt-decline:hover:not(:disabled) {
+  background: #7a4755;
+}
+
+.beam-marketplace .bt-minimize:hover {
+  background: #c9e0f8;
+}
+
 .beam-marketplace .bt-footer {
   display: flex;
   align-items: center;
