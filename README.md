@@ -21,7 +21,7 @@ This mod was written for **BeamNG.drive version 0.40.6**. Other game versions ma
 
 Offer countdowns use the game's offer creation time and lifetime; offers without a creation time do not show a countdown.
 Offer deadlines use real time, so countdowns continue while the simulation is paused.
-The Buying tab reads the current vehicle-shopping inventory and refreshes the display every 30 seconds. The game generates and updates that inventory when you open its marketplace; the app does not generate vehicles.
+The Buying tab reads the current vehicle-shopping inventory and refreshes the display every 30 seconds. If no private-seller listings are available, the app asks the game's vehicle-shopping module to update its inventory; opening the in-game marketplace also refreshes it. Vehicle generation remains game-owned.
 Listings that become unavailable remain visible and disabled until the next successful refresh.
 After setting a route, the button shows **Waiting** while that vehicle's inspection is active. The app tracks the game's inspection marker and re-enables the button when the inspection ends or another vehicle is selected.
 Taxi fares are estimates; the game calculates the final fare when the taxi takes you to the vehicle. Moving before arrival can change the price.

@@ -45,6 +45,9 @@ career_modules_vehicleShopping = {
   getVehiclesInShop = function()
     return vehicle and {vehicle} or {}
   end,
+  updateVehicleList = function()
+    calls.updateVehicleList = (calls.updateVehicleList or 0) + 1
+  end,
   getVehicleInfoByShopId = function(id)
     if vehicle and vehicle.shopId == id then return vehicle end
   end,
@@ -82,6 +85,7 @@ assert(#state.listings == 1)
 assert(state.listings[1].offers[1].id == 1002)
 assert(#state.privateListings == 1)
 assert(state.privateListings[1].name == 'Covet')
+assert(calls.updateVehicleList == nil)
 
 marketplace.shoppingAction('route', 20)
 assert(calls.route == 20)
@@ -175,6 +179,14 @@ assert(state.available and #state.listings == 1)
 assert(#state.privateListings == 0)
 assert(state.shoppingError:find('shopping failure', 1, true))
 career_modules_vehicleShopping.getVehiclesInShop = function() return {} end
+local updateCountBeforeEmptyInventory = calls.updateVehicleList or 0
+career_modules_vehicleShopping.updateVehicleList = function()
+  calls.updateVehicleList = (calls.updateVehicleList or 0) + 1
+  career_modules_vehicleShopping.getVehiclesInShop = function() return {vehicle} end
+end
+state = marketplace.requestState()
+assert(calls.updateVehicleList == updateCountBeforeEmptyInventory + 1)
+assert(#state.privateListings == 1)
 
 marketplace.action('accept', 9, 1002)
 assert(calls.accept == 1002)

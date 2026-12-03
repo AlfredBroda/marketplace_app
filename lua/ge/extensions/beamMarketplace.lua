@@ -81,10 +81,25 @@ local function getPrivateListings(inspectedShopId)
   if type(shopping.getVehiclesInShop) ~= 'function' then
     return nil, 'Private seller listings are unavailable.'
   end
-  local ok, vehicles = pcall(shopping.getVehiclesInShop)
-  if not ok then return nil, 'Could not read private seller listings: ' .. tostring(vehicles) end
-  if type(vehicles) ~= 'table' then return nil, 'Vehicle shopping returned invalid listings.' end
-  return core.normalizePrivateListings(vehicles, inspectedShopId)
+  local function readListings()
+    local ok, vehicles = pcall(shopping.getVehiclesInShop)
+    if not ok then return nil, 'Could not read private seller listings: ' .. tostring(vehicles) end
+    if type(vehicles) ~= 'table' then return nil, 'Vehicle shopping returned invalid listings.' end
+    return core.normalizePrivateListings(vehicles, inspectedShopId)
+  end
+
+  local listings
+  listings, err = readListings()
+  if not listings then return nil, err end
+  if #listings > 0 then return listings end
+  if type(shopping.updateVehicleList) ~= 'function' then
+    return nil, 'Private seller listings cannot be initialized.'
+  end
+  local updated, updateError = pcall(shopping.updateVehicleList)
+  if not updated then
+    return nil, 'Could not initialize private seller listings: ' .. tostring(updateError)
+  end
+  return readListings()
 end
 
 function M.requestState(message, errorMessage, taxiQuote, unavailableShopId)
