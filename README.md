@@ -1,6 +1,6 @@
 # BeamNG.drive Marketplace Mod
 
-This mod adds a **Vehicle Marketplace** app for Career mode in **BeamNG.drive**. The **Selling** tab shows offers for your listed vehicles and lets you accept or decline them. The **Buying** tab shows private seller listings and lets you set a route or take a taxi to inspect a vehicle. Create listings and purchase vehicles through the in-game marketplace.
+This mod adds a **Vehicle Marketplace** app for Career mode in **BeamNG.drive**. The **Selling** tab shows offers for your listed vehicles and lets you accept or decline them. The **Buying** tab shows private seller listings ordered by asking price, lowest first, and lets you set a route or take a taxi to inspect a vehicle. Create listings and purchase vehicles through the in-game marketplace.
 
 Click the available or listed count in the app header to open the corresponding tab.
 

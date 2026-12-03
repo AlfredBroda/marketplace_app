@@ -15,6 +15,12 @@
           }).map(function (key) { return value[key]; });
         }
 
+        function byAskingPrice(a, b) {
+          var aPrice = typeof a.askingPrice === 'number' && isFinite(a.askingPrice) ? a.askingPrice : Infinity;
+          var bPrice = typeof b.askingPrice === 'number' && isFinite(b.askingPrice) ? b.askingPrice : Infinity;
+          return aPrice === bPrice ? 0 : (aPrice < bPrice ? -1 : 1);
+        }
+
         function send(command) {
           if (typeof bngApi !== 'undefined' && typeof bngApi.engineLua === 'function') {
             bngApi.engineLua(command);
@@ -148,7 +154,7 @@
             var refreshQueued = scope.refreshQueued;
             scope.refreshQueued = false;
             state.listings = asArray(state.listings);
-            state.privateListings = asArray(state.privateListings);
+            state.privateListings = asArray(state.privateListings).slice().sort(byAskingPrice);
             if (scope.ui.tab !== 'buying') state.taxiQuote = null;
             state.listings.forEach(function (listing) {
               listing.offers = asArray(listing.offers);

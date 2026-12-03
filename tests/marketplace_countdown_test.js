@@ -63,6 +63,16 @@ handlers.MarketplaceState(null, {
 });
 assert.strictEqual(scope.s.privateListings.length, 1);
 assert.strictEqual(scope.nextUpdateSeconds(), 30);
+handlers.MarketplaceState(null, {
+  available: true,
+  listings: [{id: 1, askingPrice: 9000}, {id: 2, askingPrice: 1000}],
+  privateListings: [
+    {id: 21, askingPrice: 9000}, {id: 22}, {id: 23, askingPrice: 1000},
+    {id: 24, askingPrice: 0}, {id: 25, askingPrice: 1000}, {id: 26, askingPrice: NaN}
+  ]
+});
+assert.deepStrictEqual(scope.s.privateListings.map(function (item) { return item.id; }), [24, 23, 25, 21, 22, 26]);
+assert.deepStrictEqual(scope.s.listings.map(function (item) { return item.id; }), [1, 2]);
 commandCount = commands.length;
 now += 30000;
 intervalCallback();
