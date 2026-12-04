@@ -64,10 +64,9 @@
         scope.pendingAction = null;
         scope.inspection = {};
         scope.refreshQueued = false;
-        scope.refreshInterval = 30000;
+        scope.refreshInterval = 10000;
         scope.nextUpdateAt = null;
         var storageKey = 'beamMarketplace.minimized';
-        var initialStateHandled = false;
         function loadMinimized() {
           try { return window.localStorage.getItem(storageKey) === 'true'; } catch (e) { return false; }
         }
@@ -205,10 +204,6 @@
               listing.offers = asArray(listing.offers);
             });
             scope.s = state;
-            if (!initialStateHandled) {
-              initialStateHandled = true;
-              if (state.listings.length === 0) scope.setMinimized(true);
-            }
             scope.busy = false;
             scope.pendingAction = null;
             scope.nextUpdateAt = (scope.hasOffers() || scope.ui.tab === 'buying') ? Date.now() + scope.refreshInterval : null;

@@ -24,6 +24,18 @@ global.bngApi = {engineLua: function (command) { commands.push(command); }};
 require('../ui/modules/apps/Markeplace/app.js');
 var interval = function (callback) { intervalCallback = callback; intervalActive = true; return 1; };
 interval.cancel = function () { intervalActive = false; };
+['false', 'true'].forEach(function (savedMinimized) {
+  storage['beamMarketplace.minimized'] = savedMinimized;
+  var testScope = {
+    $on: function (name, callback) { handlers[name] = callback; },
+    $evalAsync: function (callback) { callback(); }
+  };
+  directive(interval, {instant: function (key) { return key; }}).link(testScope);
+  handlers.MarketplaceState(null, {available: true, listings: []});
+  assert.strictEqual(testScope.ui.minimized, savedMinimized === 'true');
+  assert.strictEqual(storage['beamMarketplace.minimized'], savedMinimized);
+});
+delete storage['beamMarketplace.minimized'];
 var scope = {
   $on: function (name, callback) { handlers[name] = callback; },
   $evalAsync: function (callback) { callback(); }
@@ -32,6 +44,9 @@ directive(interval, {instant: function (key) { return key; }}).link(scope);
 
 var offer = {id: 5, expiresAt: 1010};
 var listing = {id: 9, offers: [offer]};
+handlers.MarketplaceState(null, {available: false, listings: []});
+assert.strictEqual(scope.ui.minimized, false);
+assert.strictEqual(storage['beamMarketplace.minimized'], undefined);
 handlers.MarketplaceState(null, {available: true, listings: [listing]});
 assert.strictEqual(scope.clock(scope.offerRemainingSeconds(offer)), '0:10');
 now += 4000;
